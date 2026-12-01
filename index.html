@@ -154,11 +154,12 @@ th{font-size:12px;color:var(--mute);font-weight:600}
 <h2>Photos &amp; sharing</h2>
 <input id="pic" type="file" accept="image/*" multiple>
 <div class="thumbs" id="th"></div>
-<button class="p" id="share" style="width:100%">Share results as PDF</button>
-<div class="row" id="pdfrow" style="display:none;margin-top:8px"><button class="p" id="sharePdf">Share PDF</button><button id="savePdf">Save PDF</button></div>
+<label>PDF title (Client / location)<input id="rtitle" type="text" maxlength="80" placeholder="e.g. Smith Farms / North paddock" style="margin-bottom:10px"></label>
+<button class="p" id="share" style="width:100%">Create &amp; share PDF</button>
+<div class="row" id="pdfrow" style="display:none;margin-top:8px"><button class="p" id="sharePdf">Share PDF</button><button id="savePdf">Save to Files</button></div>
 <textarea id="stext" rows="8" readonly></textarea>
 <div class="row" id="fb" style="display:none;margin-top:8px"><button id="copy">Copy text</button><a class="btn" id="sms" target="_blank" rel="noopener">Open text message</a></div>
-<div class="note" id="msg">Builds a PDF report with your setup, results, loss scale and photos, ready to send by text or email.</div>
+<div class="note" id="msg">Builds a PDF report with your setup, results, loss scale and photos. In the share sheet you can send it by text or email, or choose Save to Files or OneDrive.</div>
 </div>
 </main>
 <div id="ov"><div class="sheet">
@@ -274,8 +275,8 @@ function sec(t){need(16);d.setFont("helvetica","bold");d.setFontSize(12);d.setTe
 function kvs(list){list.forEach(function(p,i){var x=M+(i%2)*92;if(i%2===0)need(7);d.setFontSize(9);d.setFont("helvetica","normal");d.setTextColor(93,107,85);d.text(p[0],x,y);d.setFont("helvetica","bold");d.setTextColor(K[0],K[1],K[2]);d.text(String(p[1]),x+30,y);if(i%2===1)y+=6});if(list.length%2)y+=6;y+=4}
 function row(c,w,head,hi){need(8);var x=M;if(head){d.setFillColor(G[0],G[1],G[2]);d.rect(M,y-5,W-2*M,7,"F");d.setTextColor(Y[0],Y[1],Y[2]);d.setFont("helvetica","bold")}else{if(hi){d.setFillColor(255,246,176);d.rect(M,y-5,W-2*M,7,"F")}d.setTextColor(K[0],K[1],K[2]);d.setFont("helvetica",hi?"bold":"normal")}d.setFontSize(9);c.forEach(function(t,i){d.text(String(t),x+w[i]-2,y,{align:"right"});x+=w[i]});if(!head){d.setDrawColor(207,217,197);d.setLineWidth(0.2);d.line(M,y+2,W-M,y+2)}y+=7}
 d.setFillColor(G[0],G[1],G[2]);d.rect(0,0,W,30,"F");d.setFillColor(Y[0],Y[1],Y[2]);d.rect(0,30,W,2,"F");
-d.setTextColor(Y[0],Y[1],Y[2]);d.setFont("helvetica","bold");d.setFontSize(22);d.text("Grain Loss Report",M,16);
-d.setTextColor(255,255,255);d.setFont("helvetica","normal");d.setFontSize(10);d.text(st.crop+" | "+new Date().toLocaleDateString(),M,24);
+d.setTextColor(Y[0],Y[1],Y[2]);d.setFont("helvetica","bold");var T=(st.title||"").trim();d.setProperties({title:T||"Grain Loss Report"});d.setFontSize(T?18:22);d.text(d.splitTextToSize(T||"Grain Loss Report",W-2*M)[0],M,16);
+d.setTextColor(255,255,255);d.setFont("helvetica","normal");d.setFontSize(10);d.text((T?"Grain Loss Report | ":"")+st.crop+" | "+new Date().toLocaleDateString(),M,24);
 sec("Setup");
 var kv=[["Combine",st.model||"-"],["Crop",st.crop],["Yield",st.yield+" t/ha"],["Cut width",st.cut+" m"],["Spread width",st.spread+" m"],["Catch tray",st.tl+" x "+st.tw+" cm"],["Machine rate",st.perf+" t/hr"],["Price","$"+st.price+"/t"]];
 if(st.useTkw!==false)kv.push(["Kernel weight",st.tkw+" g/1000"]);
@@ -299,11 +300,11 @@ function savePdf(){var m=$("msg");if(!window.claude||!window.claude.use){var u=U
 window.claude.use("downloads").then(function(dl){if(!dl){m.textContent="Saving is not available here.";return}
 return dl.save({filename:pdfName,data:pdfBlob}).then(function(){m.textContent="PDF saved. Open it and send it by text or email."},function(e){m.textContent=(e&&e.code==="declined")?"Save cancelled.":"Could not save the PDF here."})},function(){m.textContent="Saving is not available here."})}
 function sharePdf(){var fl=new File([pdfBlob],pdfName,{type:"application/pdf"});
-if(navigator.share&&navigator.canShare&&navigator.canShare({files:[fl]})){navigator.share({files:[fl],title:"Grain loss report"}).catch(function(e){if(!e||e.name!=="AbortError")savePdf()})}else savePdf()}
+if(navigator.share&&navigator.canShare&&navigator.canShare({files:[fl]})){navigator.share({files:[fl],title:pdfName.replace(/\.pdf$/,"")}).catch(function(e){if(!e||e.name!=="AbortError")savePdf()})}else savePdf()}
 $("share").onclick=function(){var m=$("msg");
 if(!st.rows.length&&!result()){m.textContent="Add a catch first, then share.";return}
 m.textContent="Building PDF...";
-buildPdf().then(function(b){pdfBlob=b;pdfName="grain-loss-"+st.crop.toLowerCase()+"-"+new Date().toISOString().slice(0,10)+".pdf";$("pdfrow").style.display="flex";m.textContent="PDF ready. Tap Share PDF to send it, or Save PDF.";sharePdf()}).catch(function(){m.textContent="Could not build the PDF, so here is the text version.";fallback(text(),photos.map(function(p){return p.file}))})};
+buildPdf().then(function(b){pdfBlob=b;pdfName=((st.title||"").replace(/[\/:*?"<>|\\]+/g," - ").replace(/\s+/g," ").replace(/^[ -]+|[ -]+$/g,"")||"Grain loss "+st.crop)+" "+new Date().toISOString().slice(0,10)+".pdf";$("pdfrow").style.display="flex";m.textContent="PDF ready. Tap Share PDF to send it or save it to Files or OneDrive, or tap Save to Files.";sharePdf()}).catch(function(){m.textContent="Could not build the PDF, so here is the text version.";fallback(text(),photos.map(function(p){return p.file}))})};
 $("sharePdf").onclick=sharePdf;$("savePdf").onclick=savePdf;$("lm").onchange=function(){st.lm=this.checked;upd()};
 var editI=-1,SK=["cc","rs","fs","ch","sv"];
 function openSet(i){editI=i;var x=st.rows[i],s=x.set||{};$("sttl").textContent=(x.model||st.model)+" - "+f(x.loss,2)+" kg/ha ("+f(x.pct,2)+"% loss)";SK.forEach(function(k){$("s_"+k).value=s[k]||""});$("s_com").value=s.com||"";$("ov").style.display="flex"}
@@ -312,6 +313,7 @@ $("tb").onclick=function(e){var tr=e.target.closest("tr");if(tr&&tr.hasAttribute
 $("setSave").onclick=function(){if(editI<0)return;var s={},any=false;SK.forEach(function(k){s[k]=$("s_"+k).value.trim();if(s[k])any=true});s.com=$("s_com").value.trim();if(s.com)any=true;st.rows[editI].set=any?s:null;closeSet();upd()};
 $("setCancel").onclick=closeSet;$("ov").onclick=function(e){if(e.target===this)closeSet()};
 $("model").onchange=function(){st.model=this.value;upd()};
+$("rtitle").value=st.title||"";$("rtitle").oninput=function(){st.title=this.value;persist()};
 (function(){var ms=$("model"),w=document.createElement("div"),yr=document.createElement("span");w.className="selw";yr.id="myr";ms.parentNode.insertBefore(w,ms);w.appendChild(ms);w.appendChild(yr);
 var g=$("model").closest(".grid"),nt=g.querySelector(".note");
 function sub(t){var e=document.createElement("div");e.className="sub";e.textContent=t;g.appendChild(e)}

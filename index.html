@@ -119,7 +119,7 @@ th{font-size:12px;color:var(--mute);font-weight:600}
 <div class="stat"><span>$ lost per hr</span><b id="dhr">–</b></div>
 <div class="stat"><span>Catches averaged</span><b id="n">0</b></div>
 <button class="p" id="save" style="width:100%;margin-top:10px">Save to results table</button>
-<p class="note">Under 1% is good, 1–2% acceptable, over 2% high. Adjust fan, sieves, rotor or cylinder speed, or ground speed.</p>
+<p class="note">Under 1% is good, 1–2% acceptable, over 2% high. With pinched grain or small canola seeds, over 2% may be acceptable.</p>
 </div>
 
 <div class="card">
@@ -145,7 +145,7 @@ th{font-size:12px;color:var(--mute);font-weight:600}
 <div class="card">
 <h2>Loss scale at your yield</h2>
 <table><thead><tr><th>Loss (%)</th><th>Grain lost (kg/ha)</th><th>$ lost /ha</th><th>Grain lost (kg/hr)</th><th>$ lost /hr</th></tr></thead><tbody id="sc"></tbody></table>
-<div class="note">Steps of 0.25% from 0.25% to 5%, using the yield, machine rate and price above. The nearest level to your current loss is highlighted.</div>
+<div class="note">Steps of 0.25% from 0.25% to 3%, using the yield, machine rate and price above. The nearest level to your current loss is highlighted.</div>
 </div>
 
 <div class="card">
@@ -176,7 +176,7 @@ th{font-size:12px;color:var(--mute);font-weight:600}
 <script>
 var CROPS={Wheat:[35,6],Barley:[42,5.5],Oats:[33,4.5],Corn:[330,11],Soybeans:[160,3.5],Canola:[4,3],Sorghum:[28,5.5],Rice:[25,8]};
 var $=function(i){return document.getElementById(i)};
-var st={crop:"Wheat",yield:6,tkw:35,cut:12,spread:12,tl:50,tw:50,mode:"W",useTkw:true,perf:25,price:300,catches:[],rows:[]};
+var st={crop:"Wheat",yield:6,tkw:35,cut:12,spread:12,tl:100,tw:25,mode:"W",useTkw:true,perf:25,price:300,catches:[],rows:[]};
 var photos=[];
 var MODELS=["S770","S780","S790","S7 600","S7 700","S7 800","S7 900","X9 1000","X9 1100"];
 MODELS.forEach(function(m){var o=document.createElement("option");o.value=o.textContent=m;$("model").appendChild(o)});
@@ -206,7 +206,7 @@ else if(r.pct<=2){b.textContent="Acceptable (1–2%)";b.style.background="var(--
 else{b.textContent="High (over 2%)";b.style.background="var(--bad)"}}
 $("tb").innerHTML=st.rows.map(function(x,i){return "<tr data-i=\""+i+"\" style=\"cursor:pointer\"><td>"+(x.set?"● ":"")+f(x.y,1)+"</td><td>"+f(x.g,1)+"</td><td>"+f(x.loss,2)+"</td><td>"+f(x.pct,2)+"</td><td>"+(x.dha==null?"–":"$"+f(x.dha,2))+"</td><td>"+(x.dhr==null?"–":"$"+f(x.dhr,2))+"</td></tr><tr data-i=\""+i+"\"><td colspan=\"6\" style=\"text-align:left\"><button class=\"sbtn"+(x.set?" set":"")+"\">⚙ "+(x.set?"Machine settings saved - tap to edit":"Add machine settings")+"</button></td></tr>"}).join("")||'<tr><td colspan="6" style="text-align:center;color:var(--mute)">No saved results yet</td></tr>';scale(r);lim(r);
 }
-function scale(r){var h="",ps=[],best=-1,bd=9;for(var q=0.25;q<=5.001;q+=0.25)ps.push(q);if(r&&r.pct>=0.125&&r.pct<=5.125)ps.forEach(function(v,j){var d=Math.abs(v-r.pct);if(d<bd){bd=d;best=j}});ps.forEach(function(p,j){var kg=st.yield*1000*p/100,on=j===best;h+="<tr"+(on?' style="font-weight:700;color:var(--acc)"':"")+"><td>"+p.toFixed(2)+"</td><td>"+f(kg,2)+"</td><td>"+f(kg/1000*st.price,2)+"</td><td>"+f(st.perf*1000*p/100,1)+"</td><td>"+f(st.perf*p/100*st.price,2)+"</td></tr>"});$("sc").innerHTML=h}
+function scale(r){var h="",ps=[],best=-1,bd=9;for(var q=0.25;q<=3.001;q+=0.25)ps.push(q);if(r&&r.pct>=0.125&&r.pct<=3.125)ps.forEach(function(v,j){var d=Math.abs(v-r.pct);if(d<bd){bd=d;best=j}});ps.forEach(function(p,j){var kg=st.yield*1000*p/100,on=j===best;h+="<tr"+(on?' style="font-weight:700;color:var(--acc)"':"")+"><td>"+p.toFixed(2)+"</td><td>"+f(kg,2)+"</td><td>"+f(kg/1000*st.price,2)+"</td><td>"+f(st.perf*1000*p/100,1)+"</td><td>"+f(st.perf*p/100*st.price,2)+"</td></tr>"});$("sc").innerHTML=h}
 function lim(r){var on=st.lm!==false;$("lm").checked=on;$("lmb").style.display=on?"":"none";
 var p=r?r.pct:0,ok=p>0&&st.mon>0&&st.acc>0,v=ok?st.mon*st.acc/p:0;
 $("lmm").textContent=p>0?f(p,2)+"%":"–";$("lmv").textContent=ok?f(v,1):"–";
@@ -283,8 +283,8 @@ if(st.lm!==false&&r&&r.pct>0&&st.mon>0&&st.acc>0){sec("Loss monitor limit");kvs(
 if(st.rows.length){sec("Results table");var tw=[30,28,32,28,32,32];row(["Yield (t/ha)","Caught (g)","Loss (kg/ha)","Loss (%)","$ lost /ha","$ lost /hr"],tw,true);st.rows.forEach(function(x){row([f(x.y,1),f(x.g,2),f(x.loss,2),f(x.pct,2),x.dha==null?"-":"$"+f(x.dha,2),x.dhr==null?"-":"$"+f(x.dhr,2)],tw,false)});y+=6}
 var wsx=[];st.rows.forEach(function(x,i){if(x.set)wsx.push([x,i])});
 if(wsx.length){sec("Combine settings");wsx.forEach(function(p){var x=p[0],s=x.set,l=[];need(14);d.setFont("helvetica","bold");d.setFontSize(10);d.setTextColor(G[0],G[1],G[2]);d.text("Result "+(p[1]+1)+" - "+(x.model||st.model)+" - "+f(x.loss,2)+" kg/ha ("+f(x.pct,2)+"%)",M,y);y+=6;[["Concave clearance","cc"," mm"],["Rotor speed","rs"," rpm"],["Fan speed","fs"," rpm"],["Chaffer position","ch"," mm"],["Sieve position","sv"," mm"]].forEach(function(a){if(s[a[1]])l.push([a[0],s[a[1]]+a[2]])});kvs(l);if(s.com){var t=d.splitTextToSize("Comments: "+s.com,W-2*M);need(t.length*5+4);d.setFont("helvetica","normal");d.setFontSize(9);d.setTextColor(K[0],K[1],K[2]);d.text(t,M,y);y+=t.length*5+4}})}
-sec("Loss scale at "+st.yield+" t/ha");var ps=[],best=-1,bd=9;for(var q=0.25;q<=5.001;q+=0.25)ps.push(q);
-if(r&&r.pct>=0.125&&r.pct<=5.125)ps.forEach(function(v,j){var e=Math.abs(v-r.pct);if(e<bd){bd=e;best=j}});
+sec("Loss scale at "+st.yield+" t/ha");var ps=[],best=-1,bd=9;for(var q=0.25;q<=3.001;q+=0.25)ps.push(q);
+if(r&&r.pct>=0.125&&r.pct<=3.125)ps.forEach(function(v,j){var e=Math.abs(v-r.pct);if(e<bd){bd=e;best=j}});
 var sw=[30,38,38,38,38];row(["Loss (%)","Grain (kg/ha)","$ lost /ha","Grain (kg/hr)","$ lost /hr"],sw,true);
 ps.forEach(function(p,j){var kg=st.yield*1000*p/100;row([p.toFixed(2),f(kg,2),"$"+f(kg/1000*st.price,2),f(st.perf*1000*p/100,1),"$"+f(st.perf*p/100*st.price,2)],sw,false,j===best)});y+=6;
 if(photos.length){sec("Photos");var imgs=[];for(var i=0;i<photos.length;i++){var o=await loadImg(photos[i].file);if(o)imgs.push(o)}
